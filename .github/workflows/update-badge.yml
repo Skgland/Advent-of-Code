@@ -8,8 +8,8 @@ on:
       year:
         type: number
         required: true
-        default: 2025
-permissions: 
+        default: 2026
+permissions:
   contents: write
   pull-requests: write
 
