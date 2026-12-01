@@ -18,6 +18,7 @@ aoc2022 = { path = "./crates/year2022" }
 aoc2023 = { path = "./crates/year2023" }
 aoc2024 = { path = "./crates/year2024" }
 aoc2025 = { path = "./crates/year2025" }
+aoc2026 = { path = "./crates/year2026" }
 env_logger = "0.11.10"
 helper = { path = "./crates/helper" }
 linkme = "0.3.36"
