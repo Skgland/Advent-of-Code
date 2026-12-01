@@ -30,6 +30,7 @@ struct Pattern {
     width: usize,
     heitgh: usize,
     units: usize,
+    #[expect(dead_code)]
     pattern: Vec<Vec<bool>>,
 }
 
