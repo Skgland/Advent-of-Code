@@ -88,7 +88,6 @@ version = "0.1.0"
 dependencies = [
  "helper",
  "linkme",
- "log",
  "md-5",
  "serde_json",
 ]
@@ -145,7 +144,6 @@ version = "0.1.0"
 dependencies = [
  "helper",
  "linkme",
- "log",
 ]
 
 [[package]]

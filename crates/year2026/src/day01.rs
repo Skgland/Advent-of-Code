@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BinaryHeap};
+use std::collections::BTreeMap;
 
 use helper::{TASKS, Task};
 use linkme::distributed_slice;
