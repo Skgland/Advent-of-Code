@@ -4,6 +4,7 @@ use aoc2022 as _;
 use aoc2023 as _;
 use aoc2024 as _;
 use aoc2025 as _;
+use aoc2026 as _;
 use helper::{TASKS, Task};
 use linkme::distributed_slice;
 use std::io::Write;
