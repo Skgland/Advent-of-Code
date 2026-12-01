@@ -10,6 +10,7 @@ aoc2022 = { workspace = true }
 aoc2023 = { workspace = true }
 aoc2024 = { workspace = true }
 aoc2025 = { workspace = true }
+aoc2026 = { workspace = true }
 env_logger = { workspace = true }
 helper = { workspace = true }
 linkme = { workspace = true }
