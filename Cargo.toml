@@ -24,7 +24,7 @@ helper = { path = "./crates/helper" }
 linkme = "0.3.38"
 log = "0.4.35"
 md-5 = "0.11.0"
-scryer-prolog = { rev = "46d96012911119e8448d177b9bb9797b5f4e89e1", git = "https://codeberg.org/mthom/scryer-prolog.git" }
+scryer-prolog = { rev = "46d96012911119e8448d177b9bb9797b5f4e89e1", git = "https://codeberg.org/mthom/scryer-prolog.git", default-features = false}
 serde_json = "1.0.154"
 
 [profile.release]
