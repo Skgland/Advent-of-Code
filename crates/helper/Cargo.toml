@@ -11,3 +11,6 @@ workspace = true
 
 [dependencies]
 linkme = { workspace = true }
+
+[dev-dependencies]
+md-5 = { workspace = true }
