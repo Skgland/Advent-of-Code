@@ -8,14 +8,14 @@ const INPUT: &str = include_str!(concat!(
 
 #[distributed_slice(TASKS)]
 static PART1: Task = Task {
-    path: &["2015", "2", "part1"],
+    path: &["2015", "02", "part1"],
     run: || println!("{}", part1(INPUT)),
     include_in_all: true,
 };
 
 #[distributed_slice(TASKS)]
 static PART2: Task = Task {
-    path: &["2015", "2", "part2"],
+    path: &["2015", "02", "part2"],
     run: || println!("{}", part2(INPUT)),
     include_in_all: true,
 };
