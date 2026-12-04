@@ -59,13 +59,8 @@ fn find_md5_prefix(input: &str, prefix: &str) -> u32 {
 }
 
 fn md5_to_string(finalized_md5: Array<u8, U16>) -> String {
-    use std::fmt::Write;
-
-    let mut buffer = String::with_capacity(32);
-    for b in finalized_md5 {
-        let _ = write!(buffer, "{b:02x}");
-    }
-    buffer
+    let hash = u128::from_be_bytes(finalized_md5.0);
+    format!("{hash:0>32x}")
 }
 
 pub fn part1(input: &str) -> u32 {
