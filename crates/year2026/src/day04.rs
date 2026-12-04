@@ -54,7 +54,7 @@ pub fn min_instr_count(template: &[Option<char>]) -> usize {
                     (b @ None, Some(t)) => {
                         *b = Some(*t);
                     }
-                    (Some(_), None) | (None, None) => {}
+                    (_, None) => {}
                 }
             }
         }
