@@ -2,6 +2,7 @@ use linkme::distributed_slice;
 use std::ops::{Div, Mul, Not, Rem, Sub};
 
 pub mod iter;
+pub mod md5;
 
 pub struct Task {
     pub path: &'static [&'static str],
