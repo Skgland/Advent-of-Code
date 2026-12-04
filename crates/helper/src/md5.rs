@@ -241,7 +241,6 @@ fn md5_lazy_dog_dot() {
     );
 }
 
-
 #[cfg(test)]
 fn compare_md5(prefix: &[u8], chunks: &[&[u8]]) {
     use md5::Digest;
@@ -260,9 +259,7 @@ fn compare_md5(prefix: &[u8], chunks: &[&[u8]]) {
 #[test]
 fn compare1() {
     // TODO use proptest to generate random test cases
-    const EXAMPLES: &[(&[u8], &[&[u8]])] = &[
-        (b"test", &[b"1", b"2", b"3"])
-    ];
+    const EXAMPLES: &[(&[u8], &[&[u8]])] = &[(b"test", &[b"1", b"2", b"3"])];
 
     for &(prefix, chunks) in EXAMPLES {
         compare_md5(prefix, chunks);

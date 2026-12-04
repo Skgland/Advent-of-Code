@@ -30,7 +30,6 @@ fn find_md5_prefix(input: &str, prefix: &str) -> u32 {
     let mut todo = VecDeque::new();
 
     for digit in 1..=9 {
-
         let mut md5 = md5_prefix.clone();
         md5.push_byte(digit as u8 + b'0');
 
@@ -59,8 +58,6 @@ fn find_md5_prefix(input: &str, prefix: &str) -> u32 {
     }
     panic!("No suffix found that produces the desired prefix");
 }
-
-
 
 pub fn part1(input: &str) -> u32 {
     find_md5_prefix(input, "00000")
