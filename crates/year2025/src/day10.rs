@@ -63,6 +63,25 @@ impl Machine {
         }
         state
     }
+
+    fn min_joltage_pushes(&self, pl_machine: &mut scryer_prolog::Machine) -> u32 {
+        let query = format!("part2(machine({:?}, {:?}), Res).", self.buttons, self.joltages);
+        let result = pl_machine.run_query(query).next().unwrap().unwrap();
+
+        match result {
+            LeafAnswer::LeafAnswer { bindings, .. } => {
+                let res = &bindings["Res"];
+                match res {
+                    scryer_prolog::Term::Integer(ibig) => ibig.try_into().unwrap(),
+                    scryer_prolog::Term::Rational(rat) => rat.to_int().unwrap().try_into().unwrap(),
+                    _ => unreachable!(),
+                }
+            }
+            LeafAnswer::False => panic!("Unexpected no solution"),
+            LeafAnswer::True => panic!("Unexpected no bindings"),
+            LeafAnswer::Exception(exc) => panic!("Unexpected exception: {exc:?}"),
+        }
+    }
 }
 
 impl FromStr for Machine {
@@ -104,47 +123,18 @@ fn parse_input(input: &str) -> impl Iterator<Item = Machine> + '_ {
 }
 
 pub fn part1(input: &str) -> u32 {
-    let machines = parse_input(input).collect::<Vec<_>>();
-
-    machines
-        .iter()
+    parse_input(input)
         .map(|machine| machine.min_lamp_pushes())
         .sum()
 }
 
 pub fn part2(input: &str) -> u32 {
-    let machines = parse_input(input).collect::<Vec<_>>();
+    let mut pl_machine = scryer_prolog::MachineBuilder::new().build();
+    pl_machine.consult_module_string("day10.pl", include_str!("./day10.pl"));
 
-    let mut machine = scryer_prolog::MachineBuilder::new().build();
-    machine.consult_module_string("day10.pl", include_str!("./day10.pl"));
-
-    let query = build_query(&machines);
-
-    let result = machine.run_query(query).next().unwrap().unwrap();
-
-    match result {
-        LeafAnswer::LeafAnswer { bindings, .. } => {
-            let res = &bindings["Res"];
-            match res {
-                scryer_prolog::Term::Integer(ibig) => ibig.try_into().unwrap(),
-                scryer_prolog::Term::Rational(rat) => rat.to_int().unwrap().try_into().unwrap(),
-                _ => unreachable!(),
-            }
-        }
-        LeafAnswer::False => panic!("Unexpected no solution"),
-        LeafAnswer::True => panic!("Unexpected no bindings"),
-        LeafAnswer::Exception(exc) => panic!("Unexpected exception: {exc:?}"),
-    }
-}
-
-fn build_query(machines: &[Machine]) -> String {
-    let machines = machines
-        .iter()
-        .map(|machine| format!("machine({:?}, {:?})", machine.buttons, machine.joltages))
-        .reduce(|l, r| format!("{l},\n\t\t{r}"))
-        .unwrap();
-
-    format!("part2([\n\t\t{machines}\n\t], Res).")
+    parse_input(input)
+        .map(|machine|machine.min_joltage_pushes(&mut pl_machine))
+        .sum()
 }
 
 #[test]
@@ -159,19 +149,10 @@ fn part1_full() {
 
 #[test]
 fn part2_example1() {
-    let query = build_query(&parse_input(INPUT_EXAMPLE1).collect::<Vec<_>>());
-    let _ = std::fs::write("./day10-part2-example.pl", format!("test(Res) :- {query}"));
-
     assert_eq!(part2(INPUT_EXAMPLE1), 10 + 12 + 11);
 }
 
 #[test]
 fn part2_full() {
-    let query = build_query(&parse_input(INPUT).collect::<Vec<_>>());
-    let _ = std::fs::write("./day10-part2-full.pl", format!("test(Res) :- {query}"));
-
-    let res = part2(INPUT);
-
-    assert!(8788 < res);
-    assert_eq!(res, 17214);
+    assert_eq!(part2(INPUT), 17214);
 }

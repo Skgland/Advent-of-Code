@@ -11,7 +11,7 @@
 apply_button(Mask, Button, Flag) :- N is Button /\ Mask, popcount(N, Flag).
 
 constrain_joltage(J, JIdx, Buttons) -->
-    { 
+    {
         Mask is 1 << JIdx,
         findall(b(BIdx), (nth0(BIdx, Buttons, Button), apply_button(Mask, Button, 1)), Parts)
     },
@@ -37,12 +37,4 @@ apply_constraints(Joltages, Buttons) -->
     minimize(Variables),
     objective.
 
-solve_machine(Buttons, Joltages, N) :- gen_state(S0), apply_constraints(Joltages, Buttons, S0, N), write(presses(N)), nl.
-
-part2(Machines, N) :- 
-    maplist(
-        \machine(Buttons, Joltages)^M^solve_machine(Buttons, Joltages, M),
-        Machines,
-        Results
-    ),
-    sum_list(Results, N).
+part2(machine(Buttons, Joltages), N) :- gen_state(S0), apply_constraints(Joltages, Buttons, S0, N), write(presses(N)), nl.
