@@ -117,6 +117,12 @@ impl ConstraintSystem {
                     .map(|idx| self.button_bounds[*idx].max)
                     .try_fold(0u16, |acc, next| acc.checked_add(next));
 
+                if let Some(osm) = other_sum_max && let Some(max ) = osm.checked_add(self.button_bounds[idx].max) {
+                    if max < constraint.sum  {
+                        return false
+                    }
+                }
+
                 if let Some(osm) = other_sum_max
                     && osm <= constraint.sum
                 {
@@ -128,7 +134,7 @@ impl ConstraintSystem {
                 }
 
                 if changed {
-                    if self.button_bounds[idx].min > self.button_bounds[idx].max {
+                    if self.button_bounds[idx].max < self.button_bounds[idx].min {
                         return false;
                     }
 
@@ -158,53 +164,50 @@ impl ConstraintSystem {
             return Some(min);
         }
 
+        let mut total_min = None;
 
-        let min_todo: u16 = self
-            .constraints
-            .values()
-            .flatten()
-            .map(|c| c.sum)
-            .max()
-            .expect("we must have at leats one constraint");
-        let max_todo: u16 = self.button_bounds.iter().map(|b| b.max).sum();
-
-        for total in min_todo..=max_todo {
-            let c = Constraint {
-                buttons: Vec::from_iter(0..self.button_bounds.len()),
-                sum: total,
-            };
-
-            let mut new_system = self.clone();
-
-            if !new_system.add_constraint(c) {
+        let mut todo = vec![self.clone()];
+        while let Some(system) = todo.pop() {
+            if let Some(total_min) = total_min && total_min <= system.min_sum() {
                 continue;
             }
 
-            println!("Checking total {total}");
+            let (btn_idx, btn_range) = system.button_bounds.iter().enumerate().max_by_key(|(_, range)|range.len()).expect("there must be at least one button");
 
-            let mut todo = vec![new_system];
-            while let Some(system) = todo.pop() {
-                let (btn_idx, btn_range) = system.button_bounds.iter().enumerate().max_by_key(|(_, range)|range.len()).expect("there must be at least one button");
+            let middle = btn_range.min.midpoint(btn_range.max);
 
-                let middle = btn_range.min.midpoint(btn_range.max);
+            for new_range in [Range {min: btn_range.min, max: middle}, Range {min: middle + 1, max: btn_range.max}] {
+                let mut new_system = system.clone();
+                new_system.button_bounds[btn_idx] = new_range;
 
-                for new_range in [Range {min: btn_range.min, max: middle}, Range {min: middle + 1, max: btn_range.max}] {
-                    let mut new_system = system.clone();
-                    new_system.button_bounds[btn_idx] = new_range;
-
-                    let mut update_todo = system.constraints[&btn_idx].iter().flat_map(|c| &c.buttons).copied().filter(|&idx| idx != btn_idx).collect();
-                    if new_system.update_bounds(&mut update_todo) {
-                        if let Some(min) = new_system.solution() {
-                            return Some(min);
+                let mut update_todo = system.constraints[&btn_idx].iter().flat_map(|c| &c.buttons).copied().filter(|&idx| idx != btn_idx).collect();
+                if new_system.update_bounds(&mut update_todo) {
+                    if let Some(min) = new_system.solution() {
+                        if let Some(total_min) = &mut total_min {
+                            if *total_min > min {
+                                *total_min = min;
+                            }
                         } else {
-                            todo.push(new_system);
+                            total_min = Some(min);
                         }
+                    } else {
+                        todo.push(new_system);
                     }
                 }
             }
         }
 
-        None
+        total_min
+    }
+
+    fn min_sum(&self) -> u16 {
+        self
+            .constraints
+            .values()
+            .flatten()
+            .map(|c| c.sum)
+            .max()
+            .expect("we must have at leats one constraint")
     }
 
     fn combinations(&self) -> u128 {
