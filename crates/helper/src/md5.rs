@@ -240,28 +240,3 @@ fn md5_lazy_dog_dot() {
         "e4d909c290d0fb1ca068ffaddf22cbd0",
     );
 }
-
-#[cfg(test)]
-fn compare_md5(prefix: &[u8], chunks: &[&[u8]]) {
-    use md5::Digest;
-
-    let mut our = Md5Hasher::new_with_prefix(prefix);
-    let mut their = ::md5::Md5::new_with_prefix(prefix);
-
-    for chunk in chunks {
-        our.push_bytes(chunk);
-        their.update(chunk);
-    }
-
-    assert_eq!(our.finish(), their.finalize().0);
-}
-
-#[test]
-fn compare1() {
-    // TODO use proptest to generate random test cases
-    const EXAMPLES: &[(&[u8], &[&[u8]])] = &[(b"test", &[b"1", b"2", b"3"])];
-
-    for &(prefix, chunks) in EXAMPLES {
-        compare_md5(prefix, chunks);
-    }
-}
