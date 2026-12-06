@@ -85,7 +85,7 @@ fn part1_example_sanity() {
     ));
     let haystack = parse_input(input);
     assert!(
-        vertical_iter(&haystack).eq_by(
+        vertical_iter(&haystack).ext_eq_by(
             [
                 [M, M, A, M, X, X, S, S, M, M].iter(),
                 [M, S, M, S, M, X, M, A, A, X].iter(),
@@ -104,7 +104,7 @@ fn part1_example_sanity() {
     );
 
     assert!(
-        diag_bl_tr_iter(&haystack).eq_by(
+        diag_bl_tr_iter(&haystack).ext_eq_by(
             [
                 [M].iter(),
                 [M, M].iter(),
