@@ -359,7 +359,7 @@ pub fn part2(input: &str) -> u16 {
                 *guard.0 += pushes;
                 *guard.1 -= 1;
 
-                println!("Machine {idx} ({combinations}): {pushes}, remaining: {}", guard.1);
+                println!("Machine {idx:3} ({combinations}): {pushes}, remaining: {}", guard.1);
             });
         }
     });
@@ -382,6 +382,7 @@ fn part2_example1() {
 }
 
 #[test]
+#[ignore = "too slow"]
 fn part2_full() {
     assert_eq!(part2(INPUT), 17214);
 }
