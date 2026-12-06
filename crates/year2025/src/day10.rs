@@ -117,9 +117,11 @@ impl ConstraintSystem {
                     .map(|idx| self.button_bounds[*idx].max)
                     .try_fold(0u16, |acc, next| acc.checked_add(next));
 
-                if let Some(osm) = other_sum_max && let Some(max ) = osm.checked_add(self.button_bounds[idx].max) {
-                    if max < constraint.sum  {
-                        return false
+                if let Some(osm) = other_sum_max
+                    && let Some(max) = osm.checked_add(self.button_bounds[idx].max)
+                {
+                    if max < constraint.sum {
+                        return false;
                     }
                 }
 
@@ -168,19 +170,48 @@ impl ConstraintSystem {
 
         let mut todo = vec![self.clone()];
         while let Some(system) = todo.pop() {
-            if let Some(total_min) = total_min && total_min <= system.min_sum() {
+            if let Some(total_min) = total_min
+                && total_min <= system.min_sum()
+            {
                 continue;
             }
 
-            let (btn_idx, btn_range) = system.button_bounds.iter().enumerate().max_by_key(|(_, range)|range.len()).expect("there must be at least one button");
+            let (btn_idx, btn_range) = system
+                .button_bounds
+                .iter()
+                .enumerate()
+                .filter(|(_,r)|!r.is_singleton())
+                .max_by(|(l_idx, l_range), (r_idx, r_range)| {
+                    system.constraints[l_idx].len().cmp(&system.constraints[r_idx].len()).then(l_range.len().cmp(&r_range.len()))
+                })
+                .expect("there must be at least one button");
 
             let middle = btn_range.min.midpoint(btn_range.max);
 
-            for new_range in [Range {min: btn_range.min, max: middle}, Range {min: middle + 1, max: btn_range.max}] {
+            for new_range in [
+                Range {
+                    min: btn_range.min,
+                    max: middle,
+                },
+                Range {
+                    min: middle + 1,
+                    max: btn_range.max,
+                },
+            ] {
+
+                if new_range.min > new_range.max {
+                    panic!("invalid range: {new_range:?} {btn_range:?} {middle}");
+                }
+
                 let mut new_system = system.clone();
                 new_system.button_bounds[btn_idx] = new_range;
 
-                let mut update_todo = system.constraints[&btn_idx].iter().flat_map(|c| &c.buttons).copied().filter(|&idx| idx != btn_idx).collect();
+                let mut update_todo = system.constraints[&btn_idx]
+                    .iter()
+                    .flat_map(|c| &c.buttons)
+                    .copied()
+                    .filter(|&idx| idx != btn_idx)
+                    .collect();
                 if new_system.update_bounds(&mut update_todo) {
                     if let Some(min) = new_system.solution() {
                         if let Some(total_min) = &mut total_min {
@@ -201,8 +232,7 @@ impl ConstraintSystem {
     }
 
     fn min_sum(&self) -> u16 {
-        self
-            .constraints
+        self.constraints
             .values()
             .flatten()
             .map(|c| c.sum)
@@ -359,7 +389,10 @@ pub fn part2(input: &str) -> u16 {
                 *guard.0 += pushes;
                 *guard.1 -= 1;
 
-                println!("Machine {idx:3} ({combinations}): {pushes}, remaining: {}", guard.1);
+                println!(
+                    "Machine {idx:3} ({combinations}): {pushes}, remaining: {}",
+                    guard.1
+                );
             });
         }
     });
