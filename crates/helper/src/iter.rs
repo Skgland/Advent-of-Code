@@ -1,7 +1,7 @@
 use std::mem::MaybeUninit;
 
 pub trait IteratorExtension: Iterator {
-    fn eq_by<I: Iterator>(
+    fn ext_eq_by<I: Iterator>(
         &mut self,
         mut other: I,
         mut f: impl FnMut(Self::Item, I::Item) -> bool,

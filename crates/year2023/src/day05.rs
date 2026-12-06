@@ -100,7 +100,7 @@ impl Mappings {
                         .flatten()
                         .filter(|elem| !elem.is_empty()),
                 );
-                result.extend(mapped.into_iter());
+                result.extend(mapped);
             }
         }
 
