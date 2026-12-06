@@ -67,7 +67,7 @@ pub fn part1(input: &str) -> u32 {
                     row,
                     (column + game_board[row].len() - 1) % game_board[row].len(),
                 );
-                if matches!( game_board[origin.0][origin.1], Right ) {
+                if matches!(game_board[origin.0][origin.1], Right) {
                     empty_down.push(origin);
                     not_moved = false;
                     Some((origin, (row, column)))
@@ -87,7 +87,7 @@ pub fn part1(input: &str) -> u32 {
             .drain(..)
             .flat_map(|(row, column)| {
                 let origin = ((row + game_board.len() - 1) % game_board.len(), column);
-                if matches!( game_board[origin.0][origin.1], Down ) {
+                if matches!(game_board[origin.0][origin.1], Down) {
                     empty_right.push(origin);
                     not_moved = false;
                     Some((origin, (row, column)))

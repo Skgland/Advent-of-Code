@@ -180,9 +180,12 @@ impl ConstraintSystem {
                 .button_bounds
                 .iter()
                 .enumerate()
-                .filter(|(_,r)|!r.is_singleton())
+                .filter(|(_, r)| !r.is_singleton())
                 .max_by(|(l_idx, l_range), (r_idx, r_range)| {
-                    system.constraints[l_idx].len().cmp(&system.constraints[r_idx].len()).then(l_range.len().cmp(&r_range.len()))
+                    system.constraints[l_idx]
+                        .len()
+                        .cmp(&system.constraints[r_idx].len())
+                        .then(l_range.len().cmp(&r_range.len()))
                 })
                 .expect("there must be at least one button");
 
@@ -198,7 +201,6 @@ impl ConstraintSystem {
                     max: btn_range.max,
                 },
             ] {
-
                 if new_range.min > new_range.max {
                     panic!("invalid range: {new_range:?} {btn_range:?} {middle}");
                 }
