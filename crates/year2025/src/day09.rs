@@ -38,7 +38,7 @@ fn parse_input(input: &str) -> impl Iterator<Item = [i32; 2]> + '_ {
 fn calculate_area(tile1: [i32; 2], tile2: [i32; 2]) -> u64 {
     tile1
         .into_iter()
-        .zip(tile2.into_iter())
+        .zip(tile2)
         .map(|(a, b)| (a.abs_diff(b) + 1) as u64)
         .product()
 }

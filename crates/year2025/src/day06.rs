@@ -95,6 +95,7 @@ fn parse_input2(input: &str) -> Vec<Calc> {
 
             let mut args = vec![];
 
+            #[allow(clippy::while_let_loop)]
             loop {
                 // auto-formatting of inputs stips trailing spaces and last column doesn't have a trailing space so fallback to space if input line doesn't have any more characters
                 let Some(arg) = argss

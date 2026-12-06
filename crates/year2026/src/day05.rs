@@ -45,7 +45,7 @@ impl<'a> Button<'a> {
             Button::Concat(digit) => val * 10 + digit,
             Button::Multiply(digit) => val * digit,
             Button::Divide(digit) => val / digit,
-            Button::Replace(old, new) => val.to_string().replace(old, &new).parse().unwrap(),
+            Button::Replace(old, new) => val.to_string().replace(old, new).parse().unwrap(),
             Button::Octalize => format!("{val:o}").parse().unwrap(),
         };
         if res > 9999 { val } else { res }
