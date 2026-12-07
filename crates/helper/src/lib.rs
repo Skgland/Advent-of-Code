@@ -10,6 +10,7 @@ pub struct Task {
     pub include_in_all: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Position<T, const DIM: usize> {
     pub coords: [T; DIM],
 }
@@ -21,6 +22,47 @@ impl Position<isize, 2> {
             Direction::East => todo!(),
             Direction::South => todo!(),
             Direction::West => todo!(),
+        }
+    }
+}
+
+impl<const N: usize> Position<isize, N> {
+    pub fn middle(self, other: Self) -> Self {
+        let coords = std::array::from_fn(|idx| self.coords[idx].midpoint(other.coords[idx]));
+        Self { coords }
+    }
+}
+
+impl<T: std::ops::Add<Output = T> + Copy, const N: usize> std::ops::Add for Position<T, N> {
+    type Output = Position<T, N>;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        let mut coords = self.coords;
+        for i in 0..N {
+            coords[i] = coords[i] + rhs.coords[i];
+        }
+        Self { coords }
+    }
+}
+
+impl<T: std::ops::Sub<Output = T> + Copy, const N: usize> std::ops::Sub for Position<T, N> {
+    type Output = Position<T, N>;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        let mut coords = self.coords;
+        for i in 0..N {
+            coords[i] = coords[i] - rhs.coords[i];
+        }
+        Self { coords }
+    }
+}
+
+impl<T: std::ops::Neg<Output = T>, const N: usize> std::ops::Neg for Position<T, N> {
+    type Output = Self;
+
+    fn neg(self) -> Self::Output {
+        Self {
+            coords: self.coords.map(|i| -i),
         }
     }
 }
