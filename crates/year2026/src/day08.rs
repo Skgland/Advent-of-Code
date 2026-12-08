@@ -81,7 +81,7 @@ fn comes_from(seed_len: usize, mut idx: usize) -> usize {
         // seed_len + (n+1)*n / 2 < idx
         // (n+1) * n / 2 < idx - seed_len
         // (n+1) * n  < (idx - seed_len) * 2
-        // n²+n  <
+        // n² + n  < (idx - seed_len) * 2
         // pq-Formel
         // (-1 + sqrt(1 + 4 * (idx - seed_len) * 2)) / 2
         // (sqrt(1 + 8 * (idx - seed_len)) - 1) / 2
@@ -108,10 +108,21 @@ fn comes_from_test() {
         (8, 8, 0),
         (8, 9, 2),
         (8, 10, 1),
+        (8, 11, 4),
+        (8, 12, 3),
+        (8, 13, 2),
+        (8, 14, 6),
+        (8, 15, 5),
+        (8, 16, 4),
+        (8, 17, 3),
+        (8, 18, 0 /* 18 -> 8 -> 0*/),
+        (8, 19, 7),
+        (8, 20, 6),
+        (8, 21, 5),
+        (8, 22, 4),
     ];
 
     for &(seed_len, start_idx, end_idx) in CASES {
-        dbg!(seed_len, start_idx);
         let result = comes_from(seed_len, start_idx);
         assert_eq!(
             result, end_idx,
@@ -147,6 +158,10 @@ pub fn part1(input: &str) -> String {
     parse_input(input).simple_generate()
 }
 
+pub fn part1_alt(input: &str) -> String {
+    parse_input(input).generate()
+}
+
 pub fn part2(input: &str) -> String {
     let mut input = parse_input(input);
     input.start += 100_000_000_000_000;
@@ -161,12 +176,17 @@ fn part1_example1() {
 #[test]
 fn part1_example_alt() {
     // use impl from part 2 to calculate result for part 1
-    assert_eq!(parse_input(INPUT_EXAMPLE1).generate(), "dceacbed");
+    assert_eq!(part1_alt(INPUT_EXAMPLE1), "dceacbed");
 }
 
 #[test]
 fn part1_full() {
     assert_eq!(part1(INPUT), "fhbfdbswfdtvswfh");
+}
+
+#[test]
+fn part1_full_alt() {
+    assert_eq!(part1_alt(INPUT), "fhbfdbswfdtvswfh");
 }
 
 #[test]
