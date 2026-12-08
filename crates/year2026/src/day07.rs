@@ -62,10 +62,6 @@ enum LocDesc<'input> {
     Between {
         pair: UnorderedPair<'input>,
     },
-    OppositeOf {
-        opponent: &'input str,
-        middle: &'input str,
-    },
 }
 
 struct Input<'input> {
@@ -73,58 +69,11 @@ struct Input<'input> {
 }
 
 fn parse_input<'input>(input: &'input str) -> Input<'input> {
-    let mut nodes: BTreeMap<&str, BTreeSet<LocDesc<'_>>> = BTreeMap::new();
 
-    let mut descs: BTreeMap<LocDesc<'_>, &str> = BTreeMap::new();
-
-    let mut todo: Vec<_> = input.lines().map(|line| parse_line(line)).collect();
-
-    while let Some((node, desc)) = todo.pop() {
-        nodes.entry(node).or_default().insert(desc);
-        if let Some(old) = descs.insert(desc, node) {
-            nodes.entry(old).or_default().insert(LocDesc::Offset {
-                relative_to: node,
-                offset: Position { coords: [0; 2] },
-            });
-            nodes.entry(node).or_default().insert(LocDesc::Offset {
-                relative_to: old,
-                offset: Position { coords: [0; 2] },
-            });
-        }
-
-        match desc {
-            LocDesc::At(_) => {}
-            LocDesc::Offset {
-                relative_to,
-                offset,
-            } => {
-                nodes
-                    .entry(relative_to)
-                    .or_default()
-                    .insert(LocDesc::Offset {
-                        relative_to: node,
-                        offset: -offset,
-                    });
-            }
-            LocDesc::Between { pair } => {
-                todo.push((
-                    pair.a,
-                    LocDesc::OppositeOf {
-                        opponent: pair.b,
-                        middle: node,
-                    },
-                ));
-                todo.push((
-                    pair.b,
-                    LocDesc::OppositeOf {
-                        opponent: pair.a,
-                        middle: node,
-                    },
-                ));
-            }
-            LocDesc::OppositeOf { .. } => {}
-        }
-    }
+    let nodes= input.lines().map(|line| parse_line(line)).fold(BTreeMap::<&str, BTreeSet<_>>::new(),|mut acc, (node, desc)| {
+        acc.entry(node).or_default().insert(desc);
+        acc
+    });
 
     Input { point_descs: nodes }
 }
@@ -160,19 +109,14 @@ fn parse_line(line: &str) -> (&str, LocDesc<'_>) {
 
 fn find(node: &str, input: &Input) -> Position<isize, 2> {
     let mut resolved = BTreeMap::<&str, _>::new();
-    let mut visited = BTreeSet::new();
     let mut todo = vec![node];
 
     'outer: while let Some(node) = todo.pop() {
-        let new = visited.insert(node);
         if resolved.contains_key(node) {
             continue;
         }
 
         let descs = &input.point_descs[node];
-
-        let mut readded = false;
-
         for desc in descs {
             match desc {
                 LocDesc::At(position) => {
@@ -187,90 +131,30 @@ fn find(node: &str, input: &Input) -> Position<isize, 2> {
                         resolved.insert(node, *loc + *offset);
                         continue 'outer;
                     } else {
-                        if !visited.contains(relative_to) {
-                            if !readded {
-                                todo.push(node);
-                                readded = true;
-                            }
-                            todo.push(relative_to);
-                        }
+                        todo.push(node);
+                        todo.push(relative_to);
                     }
                 }
                 LocDesc::Between { pair } => match (resolved.get(pair.a), resolved.get(pair.b)) {
                     (None, None) => {
-                        if !visited.contains(pair.a) && !visited.contains(pair.b) {
-                            if !readded {
-                                todo.push(node);
-                                readded = true;
-                            }
-                            todo.push(pair.a);
-                            todo.push(pair.b);
-                        }
+                        todo.push(node);
+                        todo.push(pair.a);
+                        todo.push(pair.b);
                     }
                     (None, Some(_)) => {
-                        if !visited.contains(pair.b) {
-                            if !readded {
-                                todo.push(node);
-                                readded = true;
-                            }
-                            todo.push(pair.b);
-                        }
+                        todo.push(node);
+                        todo.push(pair.b);
                     }
                     (Some(_), None) => {
-                        if !visited.contains(pair.a) {
-                            if !readded {
-                                todo.push(node);
-                                readded = true;
-                            }
-                            todo.push(pair.a);
-                        }
+                        todo.push(node);
+                        todo.push(pair.a);
                     }
                     (Some(&a_loc), Some(&b_loc)) => {
                         resolved.insert(node, a_loc.middle(b_loc));
                         continue 'outer;
                     }
                 },
-                LocDesc::OppositeOf { opponent, middle } => {
-                    match (resolved.get(opponent), resolved.get(middle)) {
-                        (None, None) => {
-                            if !visited.contains(opponent) && !visited.contains(middle) {
-                                if !readded {
-                                    todo.push(node);
-                                    readded = true;
-                                }
-                                todo.push(opponent);
-                                todo.push(middle);
-                            }
-                        }
-                        (None, Some(_)) => {
-                            if !visited.contains(middle) {
-                                if !readded {
-                                    todo.push(node);
-                                    readded = true;
-                                }
-                                todo.push(middle);
-                            }
-                        }
-                        (Some(_), None) => {
-                            if !visited.contains(opponent) {
-                                if !readded {
-                                    todo.push(node);
-                                    readded = true;
-                                }
-                                todo.push(opponent);
-                            }
-                        }
-                        (Some(&a_loc), Some(&b_loc)) => {
-                            resolved.insert(node, a_loc.middle(b_loc));
-                            continue 'outer;
-                        }
-                    }
-                }
             }
-        }
-
-        if !new {
-            println!("node {} not resolved on second visit", node);
         }
     }
 
