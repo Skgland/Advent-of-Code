@@ -29,9 +29,9 @@ static PART2: Task = Task {
 };
 
 #[derive(Debug, Clone, Copy)]
-struct UnorderedPair<T> ([T;2]);
+struct UnorderedPair<T>([T; 2]);
 
-impl<T:Ord> Eq for UnorderedPair<T> {}
+impl<T: Ord> Eq for UnorderedPair<T> {}
 
 impl<T: Ord> PartialEq for UnorderedPair<T> {
     fn eq(&self, other: &Self) -> bool {
@@ -39,13 +39,13 @@ impl<T: Ord> PartialEq for UnorderedPair<T> {
     }
 }
 
-impl<T:Ord> PartialOrd for UnorderedPair<T> {
+impl<T: Ord> PartialOrd for UnorderedPair<T> {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl<T:Ord> Ord for UnorderedPair<T> {
+impl<T: Ord> Ord for UnorderedPair<T> {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         BTreeSet::from([&self.0[0], &self.0[1]]).cmp(&BTreeSet::from([&other.0[0], &other.0[1]]))
     }
@@ -68,10 +68,13 @@ struct Input<'input> {
 }
 
 fn parse_input<'input>(input: &'input str) -> Input<'input> {
-    let nodes= input.lines().map(|line| parse_line(line)).fold(BTreeMap::<&str, BTreeSet<_>>::new(),|mut acc, (node, desc)| {
-        acc.entry(node).or_default().insert(desc);
-        acc
-    });
+    let nodes = input.lines().map(|line| parse_line(line)).fold(
+        BTreeMap::<&str, BTreeSet<_>>::new(),
+        |mut acc, (node, desc)| {
+            acc.entry(node).or_default().insert(desc);
+            acc
+        },
+    );
 
     Input { point_descs: nodes }
 }
@@ -88,7 +91,7 @@ fn parse_line(line: &str) -> (&str, LocDesc<'_>) {
     } else if let Some(a_and_b) = loc.strip_prefix("between ") {
         let (a, b) = a_and_b.split_once(" and ").unwrap();
         LocDesc::Between {
-            pair: UnorderedPair([a,b]),
+            pair: UnorderedPair([a, b]),
         }
     } else if let Some((offset, node)) = loc.split_once(" from ") {
         let (x, y) = offset.split_once(',').unwrap();
@@ -133,25 +136,27 @@ fn find(node: &str, input: &Input) -> Position<isize, 2> {
                         todo.push(relative_to);
                     }
                 }
-                LocDesc::Between { pair } => match (resolved.get(pair.0[0]), resolved.get(pair.0[1])) {
-                    (None, None) => {
-                        todo.push(node);
-                        todo.push(pair.0[0]);
-                        todo.push(pair.0[1]);
+                LocDesc::Between { pair } => {
+                    match (resolved.get(pair.0[0]), resolved.get(pair.0[1])) {
+                        (None, None) => {
+                            todo.push(node);
+                            todo.push(pair.0[0]);
+                            todo.push(pair.0[1]);
+                        }
+                        (None, Some(_)) => {
+                            todo.push(node);
+                            todo.push(pair.0[1]);
+                        }
+                        (Some(_), None) => {
+                            todo.push(node);
+                            todo.push(pair.0[0]);
+                        }
+                        (Some(&a_loc), Some(&b_loc)) => {
+                            resolved.insert(node, a_loc.middle(b_loc));
+                            continue 'outer;
+                        }
                     }
-                    (None, Some(_)) => {
-                        todo.push(node);
-                        todo.push(pair.0[1]);
-                    }
-                    (Some(_), None) => {
-                        todo.push(node);
-                        todo.push(pair.0[0]);
-                    }
-                    (Some(&a_loc), Some(&b_loc)) => {
-                        resolved.insert(node, a_loc.middle(b_loc));
-                        continue 'outer;
-                    }
-                },
+                }
             }
         }
     }
