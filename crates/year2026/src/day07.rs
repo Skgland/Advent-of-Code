@@ -28,27 +28,26 @@ static PART2: Task = Task {
     include_in_all: true,
 };
 
-#[derive(Debug, Clone, Copy, Eq)]
-struct UnorderedPair<'input> {
-    a: &'input str,
-    b: &'input str,
-}
+#[derive(Debug, Clone, Copy)]
+struct UnorderedPair<T> ([T;2]);
 
-impl PartialEq for UnorderedPair<'_> {
+impl<T:Ord> Eq for UnorderedPair<T> {}
+
+impl<T: Ord> PartialEq for UnorderedPair<T> {
     fn eq(&self, other: &Self) -> bool {
         self.cmp(other).is_eq()
     }
 }
 
-impl PartialOrd for UnorderedPair<'_> {
+impl<T:Ord> PartialOrd for UnorderedPair<T> {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for UnorderedPair<'_> {
+impl<T:Ord> Ord for UnorderedPair<T> {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        BTreeSet::from([self.a, self.b]).cmp(&BTreeSet::from([other.a, other.b]))
+        BTreeSet::from([&self.0[0], &self.0[1]]).cmp(&BTreeSet::from([&other.0[0], &other.0[1]]))
     }
 }
 
@@ -60,7 +59,7 @@ enum LocDesc<'input> {
         offset: Position<isize, 2>,
     },
     Between {
-        pair: UnorderedPair<'input>,
+        pair: UnorderedPair<&'input str>,
     },
 }
 
@@ -69,7 +68,6 @@ struct Input<'input> {
 }
 
 fn parse_input<'input>(input: &'input str) -> Input<'input> {
-
     let nodes= input.lines().map(|line| parse_line(line)).fold(BTreeMap::<&str, BTreeSet<_>>::new(),|mut acc, (node, desc)| {
         acc.entry(node).or_default().insert(desc);
         acc
@@ -90,7 +88,7 @@ fn parse_line(line: &str) -> (&str, LocDesc<'_>) {
     } else if let Some(a_and_b) = loc.strip_prefix("between ") {
         let (a, b) = a_and_b.split_once(" and ").unwrap();
         LocDesc::Between {
-            pair: UnorderedPair { a, b },
+            pair: UnorderedPair([a,b]),
         }
     } else if let Some((offset, node)) = loc.split_once(" from ") {
         let (x, y) = offset.split_once(',').unwrap();
@@ -135,19 +133,19 @@ fn find(node: &str, input: &Input) -> Position<isize, 2> {
                         todo.push(relative_to);
                     }
                 }
-                LocDesc::Between { pair } => match (resolved.get(pair.a), resolved.get(pair.b)) {
+                LocDesc::Between { pair } => match (resolved.get(pair.0[0]), resolved.get(pair.0[1])) {
                     (None, None) => {
                         todo.push(node);
-                        todo.push(pair.a);
-                        todo.push(pair.b);
+                        todo.push(pair.0[0]);
+                        todo.push(pair.0[1]);
                     }
                     (None, Some(_)) => {
                         todo.push(node);
-                        todo.push(pair.b);
+                        todo.push(pair.0[1]);
                     }
                     (Some(_), None) => {
                         todo.push(node);
-                        todo.push(pair.a);
+                        todo.push(pair.0[0]);
                     }
                     (Some(&a_loc), Some(&b_loc)) => {
                         resolved.insert(node, a_loc.middle(b_loc));
@@ -161,6 +159,10 @@ fn find(node: &str, input: &Input) -> Position<isize, 2> {
     resolved[node]
 }
 
+fn solve(_node: &str, _input: &Input) -> Position<isize, 2> {
+    todo!()
+}
+
 pub fn part1(input: &str) -> String {
     let input = parse_input(input);
     let pos = find("SHOVEL", &input);
@@ -169,7 +171,7 @@ pub fn part1(input: &str) -> String {
 
 pub fn part2(input: &str) -> String {
     let input = parse_input(input);
-    let pos = find("X", &input);
+    let pos = solve("X", &input);
     format!("{},{}", pos.coords[0], pos.coords[1])
 }
 
@@ -184,7 +186,10 @@ fn part1_full() {
 }
 
 #[test]
-#[ignore = "WIP"]
+#[ignore = "Skipped"]
+// solving an equation system should be simple in prolog
+// but I don't want to read scryer as I just removed it to reduce compile time :(
+// and I don't feal like writing a solver in rust
 fn part2_full() {
     assert_eq!(part2(INPUT), "");
 }
