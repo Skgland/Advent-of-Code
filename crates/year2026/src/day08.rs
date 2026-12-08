@@ -58,6 +58,66 @@ impl Input<'_> {
 
         password[self.start - 1..target_length].to_string()
     }
+
+    fn generate(&self) -> String {
+        let base = Input {
+            seed: self.seed,
+            start: 1,
+            length: self.seed.len() * 2,
+        }
+        .simple_generate();
+
+        (self.start - 1..self.start - 1 + self.length)
+            .map(|idx| comes_from(self.seed.len(), idx))
+            .map(|idx| &base[idx..idx + 1])
+            .collect()
+    }
+}
+
+// calculate from which seed index an actual index comes from
+fn comes_from(seed_len: usize, mut idx: usize) -> usize {
+    while seed_len <= idx {
+        // find largest n such that
+        // seed_len + (n+1)*n / 2 < idx
+        // (n+1) * n / 2 < idx - seed_len
+        // (n+1) * n  < (idx - seed_len) * 2
+        // n²+n  <
+        // pq-Formel
+        // (-1 + sqrt(1 + 4 * (idx - seed_len) * 2)) / 2
+        // (sqrt(1 + 8 * (idx - seed_len)) - 1) / 2
+
+        let n = (((idx - seed_len) * 8 + 1).isqrt() - 1) / 2;
+
+        let prev_end = seed_len + (n + 1) * n / 2;
+        idx = 2 * n - (idx - prev_end);
+    }
+    idx
+}
+
+#[test]
+fn comes_from_test() {
+    const CASES: &[(usize, usize, usize)] = &[
+        (8, 0, 0),
+        (8, 1, 1),
+        (8, 2, 2),
+        (8, 3, 3),
+        (8, 4, 4),
+        (8, 5, 5),
+        (8, 6, 6),
+        (8, 7, 7),
+        (8, 8, 0),
+        (8, 9, 2),
+        (8, 10, 1),
+    ];
+
+    for &(seed_len, start_idx, end_idx) in CASES {
+        dbg!(seed_len, start_idx);
+        let result = comes_from(seed_len, start_idx);
+        assert_eq!(
+            result, end_idx,
+            "for seed length {seed_len} {start_idx} should map to {end_idx} but got {result} instead"
+        )
+    }
 }
 
 fn parse_input<'input>(input: &'input str) -> Input<'input> {
@@ -88,13 +148,20 @@ pub fn part1(input: &str) -> String {
 }
 
 pub fn part2(input: &str) -> String {
-    let mut iter = parse_input(input);
-    todo!("part2 WIP")
+    let mut input = parse_input(input);
+    input.start += 100_000_000_000_000;
+    input.generate()
 }
 
 #[test]
 fn part1_example1() {
     assert_eq!(part1(INPUT_EXAMPLE1), "dceacbed");
+}
+
+#[test]
+fn part1_example_alt() {
+    // use impl from part 2 to calculate result for part 1
+    assert_eq!(parse_input(INPUT_EXAMPLE1).generate(), "dceacbed");
 }
 
 #[test]
@@ -109,5 +176,5 @@ fn part2_example1() {
 
 #[test]
 fn part2_full() {
-    assert_eq!(part2(INPUT), "");
+    assert_eq!(part2(INPUT), "ssbdfhbtvfwsbdhb");
 }
