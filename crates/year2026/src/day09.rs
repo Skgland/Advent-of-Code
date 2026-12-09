@@ -40,6 +40,7 @@ static PART2: Task = Task {
     include_in_all: true,
 };
 
+#[derive(Debug, Clone, Copy)]
 enum Tile {
     Blocked,
     Damaged,
@@ -83,10 +84,104 @@ impl Tile {
             Tile::UL => 13,
         }
     }
+
+    fn is_damaged(&self) -> bool {
+        matches!(self, Tile::Damaged)
+    }
 }
 
-fn parse_input(input: &str) -> BTreeMap<Position<isize, 2>, Tile> {
-    input
+struct Board {
+    tiles: BTreeMap<Position<isize, 2>, Tile>,
+}
+
+impl Board {
+    fn get(&self, pos: &Position<isize, 2>) -> Tile {
+        self.tiles.get(pos).copied().unwrap_or(Tile::Blocked)
+    }
+
+    fn calculate_cost(&self) -> u64 {
+        self.tiles
+            .iter()
+            .map(|(pos, tile)| tile.cost() * position_multiplier(pos))
+            .sum()
+    }
+
+    #[allow(dead_code)]
+    fn print_board(&self) {
+        for row in 0.. {
+            if !self.tiles.contains_key(&Position { coords: [0, row] }) {
+                break;
+            }
+
+            for column in 0.. {
+                let Some(tile) = self.tiles.get(&Position {
+                    coords: [column, row],
+                }) else {
+                    break;
+                };
+
+                let c = match tile {
+                    Tile::Blocked => '#',
+                    Tile::Damaged => '.',
+                    Tile::Vertical => '|',
+                    Tile::Horizontal => '-',
+                    Tile::DR => 'F',
+                    Tile::DL => '7',
+                    Tile::UR => 'L',
+                    Tile::UL => 'J',
+                };
+
+                print!("{c}");
+            }
+            println!()
+        }
+    }
+
+    fn deduce_tiles(&mut self) {
+        let mut todo = BTreeSet::from_iter(
+            self.tiles
+                .iter()
+                .filter(|(_, tile)| tile.is_damaged())
+                .map(|(pos, _)| *pos),
+        );
+
+        while let Some(pos) = todo.pop_first() {
+            let [u, r, d, l] = Direction::EACH.map(|dir| self.get(&pos.apply(dir)).connects(-dir));
+
+            let new_tile = match (u, l, d, r) {
+                (Some(false), Some(false), _, _) | (_, _, Some(true), Some(true)) => Some(Tile::DR),
+                (Some(false), _, _, Some(false)) | (_, Some(true), Some(true), _) => Some(Tile::DL),
+                (_, Some(false), Some(false), _) | (Some(true), _, _, Some(true)) => Some(Tile::UR),
+                (_, _, Some(false), Some(false)) | (Some(true), Some(true), _, _) => Some(Tile::UL),
+                (Some(false), _, Some(false), _) | (_, Some(true), _, Some(true)) => {
+                    Some(Tile::Horizontal)
+                }
+                (_, Some(false), _, Some(false)) | (Some(true), _, Some(true), _) => {
+                    Some(Tile::Vertical)
+                }
+                _ => None,
+            };
+
+            if let Some(tile) = new_tile {
+                *self.tiles.get_mut(&pos).unwrap() = tile;
+
+                for neighbor in Direction::EACH.map(|dir| pos.apply(dir)) {
+                    if self.get(&neighbor).is_damaged() {
+                        todo.insert(neighbor);
+                    }
+                }
+            }
+        }
+    }
+
+    fn fully_deduce_tiles(&mut self) {
+        // run simple deduce first
+        self.deduce_tiles();
+    }
+}
+
+fn parse_input(input: &str) -> Board {
+    let tiles = input
         .lines()
         .enumerate()
         .flat_map(|(row, line)| {
@@ -110,102 +205,24 @@ fn parse_input(input: &str) -> BTreeMap<Position<isize, 2>, Tile> {
                 )
             })
         })
-        .collect()
-}
-
-fn calculate_cost(map: &BTreeMap<Position<isize, 2>, Tile>) -> u64 {
-    map.iter()
-        .map(|(pos, tile)| tile.cost() * position_multiplier(pos))
-        .sum()
+        .collect();
+    Board { tiles }
 }
 
 fn position_multiplier(pos: &Position<isize, 2>) -> u64 {
     1 + pos.coords[1] as u64 + 1000 * pos.coords[0] as u64
 }
 
-fn print_map(map: &BTreeMap<Position<isize, 2>, Tile>) {
-    for row in 0.. {
-        if !map.contains_key(&Position { coords: [0, row] }) {
-            break;
-        }
-
-        for column in 0.. {
-            let Some(tile) = map.get(&Position {
-                coords: [column, row],
-            }) else {
-                break;
-            };
-
-            let c = match tile {
-                Tile::Blocked => '#',
-                Tile::Damaged => '.',
-                Tile::Vertical => '|',
-                Tile::Horizontal => '-',
-                Tile::DR => 'F',
-                Tile::DL => '7',
-                Tile::UR => 'L',
-                Tile::UL => 'J',
-            };
-
-            print!("{c}");
-        }
-        println!()
-    }
-}
-
-fn deduce_tiles(map: &mut BTreeMap<Position<isize, 2>, Tile>) {
-    let mut todo = BTreeSet::from_iter(
-        map.iter()
-            .filter(|(_, tile)| matches!(tile, Tile::Damaged))
-            .map(|(pos, _)| *pos),
-    );
-
-    while let Some(pos) = todo.pop_first() {
-        let [u, r, d, l] = Direction::EACH.map(|dir| {
-            map.get(&pos.apply(dir))
-                .unwrap_or(&Tile::Blocked)
-                .connects(-dir)
-        });
-
-        let new_tile = match (u, l, d, r) {
-            (Some(false), Some(false), _, _) | (_, _, Some(true), Some(true)) => Some(Tile::DR),
-            (Some(false), _, _, Some(false)) | (_, Some(true), Some(true), _) => Some(Tile::DL),
-            (_, Some(false), Some(false), _) | (Some(true), _, _, Some(true)) => Some(Tile::UR),
-            (_, _, Some(false), Some(false)) | (Some(true), Some(true), _, _) => Some(Tile::UL),
-            (Some(false), _, Some(false), _) | (_, Some(true), _, Some(true)) => {
-                Some(Tile::Horizontal)
-            }
-            (_, Some(false), _, Some(false)) | (Some(true), _, Some(true), _) => {
-                Some(Tile::Vertical)
-            }
-            _ => None,
-        };
-
-        if let Some(tile) = new_tile {
-            *map.get_mut(&pos).unwrap() = tile;
-
-            for neighbor in Direction::EACH.map(|dir| pos.apply(dir)) {
-                if map
-                    .get(&neighbor)
-                    .is_some_and(|tile| matches!(tile, Tile::Damaged))
-                {
-                    todo.insert(neighbor);
-                }
-            }
-        }
-    }
-}
-
 pub fn part1(input: &str) -> u64 {
     let mut map = parse_input(input);
-    deduce_tiles(&mut map);
-    print_map(&map);
-    calculate_cost(&map)
+    map.deduce_tiles();
+    map.calculate_cost()
 }
 
-pub fn part2(input: &str) -> u32 {
-    let mut iter = parse_input(input);
-    todo!("part2 WIP")
+pub fn part2(input: &str) -> u64 {
+    let mut map = parse_input(input);
+    map.fully_deduce_tiles();
+    map.calculate_cost()
 }
 
 #[test]
