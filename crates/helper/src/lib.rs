@@ -1,5 +1,5 @@
 use linkme::distributed_slice;
-use std::ops::{Div, Mul, Not, Rem, Sub};
+use std::ops::{Div, Mul, Neg, Not, Rem, Sub};
 
 pub mod iter;
 pub mod md5;
@@ -16,12 +16,20 @@ pub struct Position<T, const DIM: usize> {
 }
 
 impl Position<isize, 2> {
-    pub fn apply(dir: Direction) {
+    pub fn apply(self, dir: Direction) -> Self{
         match dir {
-            Direction::North => todo!(),
-            Direction::East => todo!(),
-            Direction::South => todo!(),
-            Direction::West => todo!(),
+            Direction::North => {
+                Position{coords: [self.coords[0], self.coords[1] - 1]}
+            },
+            Direction::East => {
+                Position{coords: [self.coords[0] + 1, self.coords[1] ]}
+            },
+            Direction::South => {
+                Position{coords: [self.coords[0], self.coords[1] + 1]}
+            },
+            Direction::West => {
+                Position{coords: [self.coords[0] - 1, self.coords[1] ]}
+            },
         }
     }
 }
@@ -67,6 +75,7 @@ impl<T: std::ops::Neg<Output = T>, const N: usize> std::ops::Neg for Position<T,
     }
 }
 
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Direction {
     North,
     East,
@@ -80,6 +89,29 @@ impl Direction {
     pub const Right: Self = Self::East;
     pub const Down: Self = Self::South;
     pub const Left: Self = Self::West;
+
+    pub const EACH: [Self; 4] = [Self::Up, Self::Right, Self::Down, Self::Left];
+}
+
+impl Neg for Direction {
+    type Output = Self;
+
+    fn neg(self) -> Self::Output {
+        -(&self)
+    }
+}
+
+impl Neg for &Direction {
+    type Output = Direction;
+
+    fn neg(self) -> Self::Output {
+        match self {
+            Direction::North => Direction::South,
+            Direction::East => Direction::West,
+            Direction::South => Direction::North,
+            Direction::West => Direction::East,
+        }
+    }
 }
 
 #[distributed_slice]
