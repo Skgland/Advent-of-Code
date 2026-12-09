@@ -118,11 +118,11 @@ struct State<'a> {
 
 impl<'a> State<'a> {
     fn eval(&mut self, target: &'a str) -> u16 {
-        let mut stack = vec![(target, self.assignments.get(target).unwrap())];
+        let mut stack = vec![target];
 
         loop {
-            let (name, exp) = stack.last().unwrap();
-
+            let name = stack.last().unwrap();
+            let exp = self.assignments.get(name).unwrap();
             if let Some(result) = exp.eval(&self.evaluated) {
                 self.evaluated.insert(name, result);
                 stack.pop();
@@ -131,7 +131,7 @@ impl<'a> State<'a> {
                 }
             } else {
                 for entry in exp.references() {
-                    stack.push((entry, self.assignments.get(entry).unwrap()))
+                    stack.push(entry)
                 }
             }
         }
