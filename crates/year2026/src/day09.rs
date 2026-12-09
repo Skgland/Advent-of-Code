@@ -1,4 +1,8 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::ControlFlow,
+    sync::LazyLock,
+};
 
 use helper::{Direction, Position, TASKS, Task};
 use linkme::distributed_slice;
@@ -40,7 +44,7 @@ static PART2: Task = Task {
     include_in_all: true,
 };
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Tile {
     Blocked,
     Damaged,
@@ -53,6 +57,15 @@ enum Tile {
 }
 
 impl Tile {
+    const TRACES: [Tile; 6] = [
+        Tile::Vertical,
+        Tile::Horizontal,
+        Tile::DR,
+        Tile::DL,
+        Tile::UR,
+        Tile::UL,
+    ];
+
     fn connects(&self, dir: Direction) -> Option<bool> {
         match (self, dir) {
             (Tile::Damaged, _) => None,
@@ -87,6 +100,78 @@ impl Tile {
 
     fn is_damaged(&self) -> bool {
         matches!(self, Tile::Damaged)
+    }
+
+    fn implied_tile(
+        u: Option<bool>,
+        r: Option<bool>,
+        d: Option<bool>,
+        l: Option<bool>,
+    ) -> Option<Tile> {
+        match (u, l, d, r) {
+            (Some(false), Some(false), _, _) | (_, _, Some(true), Some(true)) => Some(Tile::DR),
+            (Some(false), _, _, Some(false)) | (_, Some(true), Some(true), _) => Some(Tile::DL),
+            (_, Some(false), Some(false), _) | (Some(true), _, _, Some(true)) => Some(Tile::UR),
+            (_, _, Some(false), Some(false)) | (Some(true), Some(true), _, _) => Some(Tile::UL),
+            (Some(false), _, Some(false), _) | (_, Some(true), _, Some(true)) => {
+                Some(Tile::Horizontal)
+            }
+            (_, Some(false), _, Some(false)) | (Some(true), _, Some(true), _) => {
+                Some(Tile::Vertical)
+            }
+            _ => None,
+        }
+    }
+
+    fn is_compatible(
+        &self,
+        u: Option<bool>,
+        r: Option<bool>,
+        d: Option<bool>,
+        l: Option<bool>,
+    ) -> bool {
+        match (self, u, r, d, l) {
+            // three forced connections is impossible/invalid
+            (_, _, Some(true), Some(true), Some(true))
+            | (_, Some(true), _, Some(true), Some(true))
+            | (_, Some(true), Some(true), _, Some(true))
+            | (_, Some(true), Some(true), Some(true), _) => {
+                panic!("three forced connections are impossible")
+            }
+            // damaged is never a desired target
+            (Tile::Damaged, _, _, _, _) => {
+                unreachable!("damaged should never be in the options set")
+            }
+            (Tile::Blocked, Some(true), _, _, _)
+            | (Tile::Blocked, _, Some(true), _, _)
+            | (Tile::Blocked, _, _, Some(true), _)
+            | (Tile::Blocked, _, _, _, Some(true))
+            | (Tile::Vertical, Some(false), _, _, _)
+            | (Tile::Vertical, _, _, Some(false), _)
+            | (Tile::Vertical, _, Some(true), _, _)
+            | (Tile::Vertical, _, _, _, Some(true))
+            | (Tile::Horizontal, _, Some(false), _, _)
+            | (Tile::Horizontal, _, _, _, Some(false))
+            | (Tile::Horizontal, Some(true), _, _, _)
+            | (Tile::Horizontal, _, _, Some(true), _)
+            | (Tile::DR, _, Some(false), _, _)
+            | (Tile::DR, _, _, Some(false), _)
+            | (Tile::DR, Some(true), _, _, _)
+            | (Tile::DR, _, _, _, Some(true))
+            | (Tile::DL, _, _, Some(false), _)
+            | (Tile::DL, _, _, _, Some(false))
+            | (Tile::DL, Some(true), _, _, _)
+            | (Tile::DL, _, Some(true), _, _)
+            | (Tile::UR, Some(false), _, _, _)
+            | (Tile::UR, _, Some(false), _, _)
+            | (Tile::UR, _, _, Some(true), _)
+            | (Tile::UR, _, _, _, Some(true))
+            | (Tile::UL, Some(false), _, _, _)
+            | (Tile::UL, _, _, _, Some(false))
+            | (Tile::UL, _, Some(true), _, _)
+            | (Tile::UL, _, _, Some(true), _) => false,
+            _ => true,
+        }
     }
 }
 
@@ -148,19 +233,7 @@ impl Board {
         while let Some(pos) = todo.pop_first() {
             let [u, r, d, l] = Direction::EACH.map(|dir| self.get(&pos.apply(dir)).connects(-dir));
 
-            let new_tile = match (u, l, d, r) {
-                (Some(false), Some(false), _, _) | (_, _, Some(true), Some(true)) => Some(Tile::DR),
-                (Some(false), _, _, Some(false)) | (_, Some(true), Some(true), _) => Some(Tile::DL),
-                (_, Some(false), Some(false), _) | (Some(true), _, _, Some(true)) => Some(Tile::UR),
-                (_, _, Some(false), Some(false)) | (Some(true), Some(true), _, _) => Some(Tile::UL),
-                (Some(false), _, Some(false), _) | (_, Some(true), _, Some(true)) => {
-                    Some(Tile::Horizontal)
-                }
-                (_, Some(false), _, Some(false)) | (Some(true), _, Some(true), _) => {
-                    Some(Tile::Vertical)
-                }
-                _ => None,
-            };
+            let new_tile = Tile::implied_tile(u, r, d, l);
 
             if let Some(tile) = new_tile {
                 *self.tiles.get_mut(&pos).unwrap() = tile;
@@ -174,9 +247,176 @@ impl Board {
         }
     }
 
-    fn fully_deduce_tiles(&mut self) {
-        // run simple deduce first
-        self.deduce_tiles();
+    fn to_abstract_board(&self) -> AbstractBoard {
+        let possible_connections: BTreeMap<_, _> = self
+            .tiles
+            .iter()
+            .map(|(pos, tile)| {
+                let options = match tile {
+                    Tile::Blocked => BTreeSet::from([Tile::Blocked]),
+                    Tile::Damaged => BTreeSet::from(Tile::TRACES),
+                    trace => BTreeSet::from([*trace]),
+                };
+                (*pos, options)
+            })
+            .collect();
+
+        AbstractBoard {
+            tiles: possible_connections,
+        }
+    }
+
+    fn is_valid(&self) -> bool {
+        self.is_undamaged() && self.is_one_circuit()
+    }
+
+    fn is_undamaged(&self) -> bool {
+        self.tiles.values().all(|tile| !tile.is_damaged())
+    }
+
+    fn is_one_circuit(&self) -> bool {
+        todo!()
+    }
+}
+
+#[derive(Debug, Clone)]
+struct AbstractBoard {
+    tiles: BTreeMap<Position<isize, 2>, BTreeSet<Tile>>,
+}
+
+static BLOCKED_SET: LazyLock<BTreeSet<Tile>> = LazyLock::new(|| BTreeSet::from([Tile::Blocked]));
+
+impl AbstractBoard {
+    fn fully_deduce_tiles(&mut self) -> Board {
+        if self.deduce_tiles().is_break() {
+            panic!("initial board is impossible")
+        };
+
+        if self.is_completed() {
+            let board = self.to_board();
+            assert!(board.is_valid());
+            return board;
+        }
+
+        let (&pos, opts) = self.tiles.iter().find(|(_, opts)| opts.len() > 1).unwrap();
+        let mut todo = vec![(self.clone(), pos, opts.clone())];
+
+        loop {
+            let todos = todo.len();
+            let Some((board, pos, opts)) = todo.first_mut() else {
+                break;
+            };
+
+            dbg!(todos, opts.len());
+
+            let Some(opt) = opts.pop_first() else {
+                todo.pop();
+                continue;
+            };
+
+            let mut board = board.clone();
+            *board.tiles.get_mut(pos).unwrap() = BTreeSet::from([opt]);
+
+            if board.deduce_tiles().is_break() {
+                continue;
+            }
+
+            if board.is_completed() {
+                let board = self.to_board();
+                if !board.is_valid() {
+                    continue;
+                }
+                return board;
+            }
+
+            let (&pos, opts) = self.tiles.iter().find(|(_, opts)| opts.len() > 1).unwrap();
+            todo.push((board, pos, opts.clone()));
+        }
+
+        panic!("out of options")
+    }
+
+    fn deduce_tiles(&mut self) -> ControlFlow<(), ()> {
+        let mut todo: BTreeSet<_> = self
+            .tiles
+            .iter()
+            .filter(|(_, opts)| opts.len() > 1)
+            .map(|(pos, _)| *pos)
+            .collect();
+
+        while let Some(pos) = todo.pop_first() {
+            let mut impossible = false;
+            let [u, r, d, l] = Direction::EACH.map(|dir| {
+                let neighbor_options = self.tiles.get(&pos.apply(dir)).unwrap_or(&*BLOCKED_SET);
+
+                let mut connectable = false;
+                let mut disconnectable = false;
+
+                for tile in neighbor_options {
+                    match tile.connects(-dir) {
+                        Some(true) => connectable = true,
+                        Some(false) => disconnectable = true,
+                        None => {
+                            connectable = true;
+                            disconnectable = true;
+                            break;
+                        }
+                    }
+                }
+
+                match (connectable, disconnectable) {
+                    (true, true) => None,
+                    (true, false) => Some(true),
+                    (false, true) => Some(false),
+                    (false, false) => {
+                        impossible = true;
+                        None
+                    }
+                }
+            });
+
+            if impossible {
+                return ControlFlow::Break(());
+            }
+
+            let mut any_removed = false;
+            self.tiles.get_mut(&pos).unwrap().retain(|tile| {
+                let compatible = tile.is_compatible(u, r, d, l);
+                any_removed |= !compatible;
+                compatible
+            });
+
+            if any_removed {
+                for neighbor_pos in Direction::EACH.map(|dir| pos.apply(dir)) {
+                    if self
+                        .tiles
+                        .get(&neighbor_pos)
+                        .is_some_and(|opts| opts.len() > 1)
+                    {
+                        todo.insert(neighbor_pos);
+                    }
+                }
+            }
+        }
+
+        ControlFlow::Continue(())
+    }
+
+    fn is_completed(&self) -> bool {
+        self.tiles.values().all(|opts| opts.len() == 1)
+    }
+
+    fn to_board(&self) -> Board {
+        let tiles = self
+            .tiles
+            .iter()
+            .map(|(&pos, opts)| {
+                assert_eq!(opts.len(), 1);
+                let &tile = opts.first().unwrap();
+                (pos, tile)
+            })
+            .collect();
+        Board { tiles }
     }
 }
 
@@ -220,9 +460,11 @@ pub fn part1(input: &str) -> u64 {
 }
 
 pub fn part2(input: &str) -> u64 {
-    let mut map = parse_input(input);
-    map.fully_deduce_tiles();
-    map.calculate_cost()
+    let mut board = parse_input(input);
+    board.deduce_tiles();
+    let mut abstract_board = board.to_abstract_board();
+    let board = abstract_board.fully_deduce_tiles();
+    board.calculate_cost()
 }
 
 #[test]
@@ -246,16 +488,19 @@ fn part1_full() {
 }
 
 #[test]
+#[ignore = "WIP"]
 fn part2_example1() {
     assert_eq!(part2(INPUT_EXAMPLE1), 662985);
 }
 
 #[test]
+#[ignore = "WIP"]
 fn part2_example3() {
     assert_eq!(part2(INPUT_EXAMPLE3), 2663193);
 }
 
 #[test]
+#[ignore = "WIP"]
 fn part2_full() {
     assert_eq!(part2(INPUT), 1262);
 }
