@@ -1,5 +1,8 @@
 use linkme::distributed_slice;
-use std::ops::{Div, Mul, Neg, Not, Rem, Sub};
+use std::{
+    collections::BTreeSet,
+    ops::{Div, Mul, Neg, Not, Rem, Sub},
+};
 
 pub mod iter;
 pub mod md5;
@@ -10,25 +13,48 @@ pub struct Task {
     pub include_in_all: bool,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct UnorderedPair<T>(pub [T; 2]);
+
+impl<T: Ord> Eq for UnorderedPair<T> {}
+
+impl<T: Ord> PartialEq for UnorderedPair<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+
+impl<T: Ord> PartialOrd for UnorderedPair<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<T: Ord> Ord for UnorderedPair<T> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        BTreeSet::from([&self.0[0], &self.0[1]]).cmp(&BTreeSet::from([&other.0[0], &other.0[1]]))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Position<T, const DIM: usize> {
     pub coords: [T; DIM],
 }
 
 impl Position<isize, 2> {
-    pub fn apply(self, dir: Direction) -> Self{
+    pub fn apply(self, dir: Direction) -> Self {
         match dir {
-            Direction::North => {
-                Position{coords: [self.coords[0], self.coords[1] - 1]}
+            Direction::North => Position {
+                coords: [self.coords[0], self.coords[1] - 1],
             },
-            Direction::East => {
-                Position{coords: [self.coords[0] + 1, self.coords[1] ]}
+            Direction::East => Position {
+                coords: [self.coords[0] + 1, self.coords[1]],
             },
-            Direction::South => {
-                Position{coords: [self.coords[0], self.coords[1] + 1]}
+            Direction::South => Position {
+                coords: [self.coords[0], self.coords[1] + 1],
             },
-            Direction::West => {
-                Position{coords: [self.coords[0] - 1, self.coords[1] ]}
+            Direction::West => Position {
+                coords: [self.coords[0] - 1, self.coords[1]],
             },
         }
     }
