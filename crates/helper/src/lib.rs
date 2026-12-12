@@ -16,19 +16,19 @@ pub struct Position<T, const DIM: usize> {
 }
 
 impl Position<isize, 2> {
-    pub fn apply(self, dir: Direction) -> Self{
+    pub fn apply(self, dir: Direction) -> Self {
         match dir {
-            Direction::North => {
-                Position{coords: [self.coords[0], self.coords[1] - 1]}
+            Direction::North => Position {
+                coords: [self.coords[0], self.coords[1] - 1],
             },
-            Direction::East => {
-                Position{coords: [self.coords[0] + 1, self.coords[1] ]}
+            Direction::East => Position {
+                coords: [self.coords[0] + 1, self.coords[1]],
             },
-            Direction::South => {
-                Position{coords: [self.coords[0], self.coords[1] + 1]}
+            Direction::South => Position {
+                coords: [self.coords[0], self.coords[1] + 1],
             },
-            Direction::West => {
-                Position{coords: [self.coords[0] - 1, self.coords[1] ]}
+            Direction::West => Position {
+                coords: [self.coords[0] - 1, self.coords[1]],
             },
         }
     }

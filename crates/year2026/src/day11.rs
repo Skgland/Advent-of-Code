@@ -38,20 +38,20 @@ impl Debug for Inst {
         match self.op {
             Op::Add { summand } => {
                 write!(f, "acc = acc + {summand}")?;
-            },
+            }
             Op::Sub { minuend } => {
                 write!(f, "acc = {minuend} - acc")?;
-            },
+            }
         }
 
         if let Some(cond) = &self.cond {
             match cond {
                 Cond::Lt(val) => {
                     write!(f, " if acc < {val}")?;
-                },
+                }
                 Cond::Gt(val) => {
                     write!(f, " if acc > {val}")?;
-                },
+                }
             }
         }
 
@@ -93,7 +93,10 @@ impl Op {
     }
 
     fn inverse_eval_range(&self, range: RangeInclusive<i64>) -> RangeInclusive<i64> {
-        let mut bounds = [self.inverse_eval(*range.start()), self.inverse_eval(*range.end())];
+        let mut bounds = [
+            self.inverse_eval(*range.start()),
+            self.inverse_eval(*range.end()),
+        ];
         bounds.sort();
         let [min, max] = bounds;
         min..=max
@@ -203,8 +206,11 @@ impl Iterator for LocationIter<'_> {
 }
 
 fn calc_locations_backwards(insts: &[Inst], item_id: i64) -> usize {
-    #[expect(clippy::single_range_in_vec_init, reason = "we indeed want a vec containing a single range")]
-    let mut acc_ranges  = vec![item_id..=item_id];
+    #[expect(
+        clippy::single_range_in_vec_init,
+        reason = "we indeed want a vec containing a single range"
+    )]
+    let mut acc_ranges = vec![item_id..=item_id];
     let mut next_acc_ranges = vec![];
 
     for inst in insts.iter().rev() {
@@ -216,16 +222,15 @@ fn calc_locations_backwards(insts: &[Inst], item_id: i64) -> usize {
             if let Some(cond) = &inst.cond {
                 let (op_range, nop_range) = match *cond {
                     Cond::Lt(val) => {
-                        let op = (*op_range.start())..=(*op_range.end()).min(val-1);
+                        let op = (*op_range.start())..=(*op_range.end()).min(val - 1);
                         let nop = (*range.start()).max(val)..=*range.end();
                         (op, nop)
-                    },
-                    Cond::Gt(val) =>  {
-                        let op = (*op_range.start()).max(val+1)..=(*op_range.end());
+                    }
+                    Cond::Gt(val) => {
+                        let op = (*op_range.start()).max(val + 1)..=(*op_range.end());
                         let nop = (*range.start())..=(*range.end()).min(val);
                         (op, nop)
-
-                    },
+                    }
                 };
 
                 if !op_range.is_empty() {
@@ -242,9 +247,10 @@ fn calc_locations_backwards(insts: &[Inst], item_id: i64) -> usize {
 
         next_acc_ranges.sort_by_key(|range| *range.start());
 
-
         let mut drain = next_acc_ranges.drain(..);
-        let mut current = drain.next().expect("must have at least one range remaining");
+        let mut current = drain
+            .next()
+            .expect("must have at least one range remaining");
 
         for next in drain {
             if next.start() - 1 <= *current.end() {
@@ -256,7 +262,6 @@ fn calc_locations_backwards(insts: &[Inst], item_id: i64) -> usize {
         }
 
         acc_ranges.push(current);
-
     }
 
     acc_ranges.into_iter().map(|range| range.count()).sum()
