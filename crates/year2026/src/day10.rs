@@ -70,7 +70,7 @@ fn part2_example1() {
 }
 
 #[test]
-#[ignore = "WIP"] 
+#[ignore = "WIP"]
 fn part2_full() {
     assert_eq!(part2(INPUT), 1262);
 }

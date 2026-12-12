@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use helper::{Position, TASKS, Task};
+use helper::{Position, TASKS, Task, UnorderedPair};
 use linkme::distributed_slice;
 
 const INPUT: &str = include_str!(concat!(
@@ -27,29 +27,6 @@ static PART2: Task = Task {
     run: || println!("{}", part2(INPUT)),
     include_in_all: true,
 };
-
-#[derive(Debug, Clone, Copy)]
-struct UnorderedPair<T>([T; 2]);
-
-impl<T: Ord> Eq for UnorderedPair<T> {}
-
-impl<T: Ord> PartialEq for UnorderedPair<T> {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other).is_eq()
-    }
-}
-
-impl<T: Ord> PartialOrd for UnorderedPair<T> {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl<T: Ord> Ord for UnorderedPair<T> {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        BTreeSet::from([&self.0[0], &self.0[1]]).cmp(&BTreeSet::from([&other.0[0], &other.0[1]]))
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum LocDesc<'input> {
