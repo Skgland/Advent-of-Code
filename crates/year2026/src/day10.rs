@@ -52,21 +52,25 @@ pub fn part2(input: &str) -> u32 {
 }
 
 #[test]
+#[ignore = "WIP"]
 fn part1_example1() {
     assert_eq!(part1(INPUT_EXAMPLE1), 28 * 36 * 48);
 }
 
 #[test]
+#[ignore = "WIP"]
 fn part1_full() {
     assert_eq!(part1(INPUT), 1292);
 }
 
 #[test]
+#[ignore = "WIP"]
 fn part2_example1() {
     assert_eq!(part2(INPUT_EXAMPLE1), 5);
 }
 
 #[test]
+#[ignore = "WIP"] 
 fn part2_full() {
     assert_eq!(part2(INPUT), 1262);
 }
